@@ -4,6 +4,17 @@ import type { AuthUser, LoginPayload, ProfileExtras, SignUpPayload, StudyPlanner
 export const PRACTICE_SIGNUP_SOURCE = 'practice'
 
 export const authApi = {
+  signUp: async (payload: SignUpPayload) => {
+    try {
+      const response = await apiClient.post<{ message: string; token: string; student: AuthUser }>(
+        '/auth/practice/register',
+        payload,
+      )
+      return response.data
+    } catch (error) {
+      throw new Error(readApiError(error, 'Unable to create account'))
+    }
+  },
   requestSignupOtp: async (email: string) => {
     try {
       const response = await apiClient.post<{ message: string }>('/auth/practice/signup/request-otp', { email })

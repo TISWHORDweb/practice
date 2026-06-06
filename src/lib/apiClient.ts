@@ -1,6 +1,15 @@
 import axios from 'axios'
 
-export const API_BASE_URL = import.meta.env.VITE_CBT_API_URL || 'http://localhost:5000/api'
+const PRODUCTION_API_URL = 'https://cbt-api.live.rydlearning.com/api'
+
+function resolveApiBaseUrl(): string {
+  const configured = import.meta.env.VITE_CBT_API_URL?.trim()
+  if (configured) return configured.replace(/\/$/, '')
+  if (import.meta.env.PROD) return PRODUCTION_API_URL
+  return 'http://localhost:5000/api'
+}
+
+export const API_BASE_URL = resolveApiBaseUrl()
 export const TOKEN_STORAGE_KEY = 'practice-parent-token'
 
 export function getStoredToken() {
@@ -46,7 +55,11 @@ apiClient.interceptors.response.use(
 
 export function readApiError(error: unknown, fallback: string): string {
   if (axios.isAxiosError(error)) {
-    const apiMessage = (error.response?.data as { error?: string } | undefined)?.error
+    if (!error.response) {
+      return 'Cannot reach the server. Check your internet connection or try again later.'
+    }
+    const data = error.response.data as { error?: string; message?: string } | undefined
+    const apiMessage = data?.error || data?.message
     return apiMessage || fallback
   }
   return fallback

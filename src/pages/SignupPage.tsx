@@ -2,6 +2,7 @@ import { useMemo, useState, useEffect } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authApi, platformApi } from '../lib/api'
+import { useAuth } from '../context/AuthContext'
 
 const initialForm = {
   email: '',
@@ -10,6 +11,7 @@ const initialForm = {
 
 export function SignupPage() {
   const navigate = useNavigate()
+  const { setAuthFromOtp } = useAuth()
   const [form, setForm] = useState(initialForm)
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState('')
@@ -45,15 +47,12 @@ export function SignupPage() {
     }
     setLoading(true)
     try {
-      await authApi.requestSignupOtp(form.email)
-      navigate('/otp', {
-        replace: true,
-        state: {
-          purpose: 'signup',
-          email: form.email,
-          password: form.password,
-        },
+      const response = await authApi.signUp({
+        email: form.email.trim(),
+        password: form.password,
       })
+      setAuthFromOtp({ token: response.token, student: response.student, rememberMe: true })
+      navigate('/dashboard', { replace: true })
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unable to create account'
       setError(message)
@@ -130,7 +129,7 @@ export function SignupPage() {
             </label>
             {error ? <p className="error">{error}</p> : null}
             <button className="login-submit" type="submit" disabled={!canSubmit || loading}>
-              {loading ? 'Sending code...' : 'Sign up'}
+              {loading ? 'Creating account...' : 'Sign up'}
             </button>
           </form>
 
