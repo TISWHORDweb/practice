@@ -1,4 +1,5 @@
 import { CheckCircle2, X } from 'lucide-react'
+import { ModalPortal } from './ModalPortal'
 
 interface PremiumSuccessModalProps {
   open: boolean
@@ -18,6 +19,7 @@ export function PremiumSuccessModal({
   if (!open) return null
 
   return (
+    <ModalPortal>
     <div className="premium-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="success-modal-title">
       <section className="premium-modal-card relative text-center">
         <button
@@ -46,5 +48,6 @@ export function PremiumSuccessModal({
         </button>
       </section>
     </div>
+    </ModalPortal>
   )
 }

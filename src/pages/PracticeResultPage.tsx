@@ -3,11 +3,13 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Award, BookOpen, CheckCircle2, ChevronRight, Target, XCircle } from 'lucide-react'
 import { PremiumAppShell } from '../components/PremiumAppShell'
+import { getAssignedPracticeId, goToParentDashboard } from '../lib/assignedPracticeFlow'
 import { practiceApi } from '../lib/practiceApi'
 import type { PracticeAttemptDetail, PracticeAttemptSummary } from '../types'
 
 interface ResultState {
   summary?: PracticeAttemptSummary
+  fromAssignedFlow?: boolean
 }
 
 export function PracticeResultPage() {
@@ -52,8 +54,11 @@ export function PracticeResultPage() {
     [attempt],
   )
 
+  const assignedPracticeId = getAssignedPracticeId()
+  const isAssignedFlow = Boolean(state?.fromAssignedFlow || assignedPracticeId)
+
   return (
-    <PremiumAppShell>
+    <PremiumAppShell hideSidebar={isAssignedFlow} mainClassName={isAssignedFlow ? 'assigned-practice-main' : ''}>
       <div className="mx-auto max-w-4xl space-y-5">
         {loading ? (
           <section className="premium-card rounded-2xl border p-10 text-center">
@@ -161,21 +166,33 @@ export function PracticeResultPage() {
             </section>
 
             <section className="premium-card rounded-2xl border p-5">
-              <h3 className="text-lg font-semibold">Next steps</h3>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Link to="/practice/catalog" className="premium-btn-primary rounded-xl px-5 py-2.5 text-sm font-semibold">
-                  Take another practice
-                </Link>
-                <Link
-                  to="/practice/attempts"
-                  className="premium-btn-secondary inline-flex items-center gap-1 rounded-xl border px-5 py-2.5 text-sm font-semibold"
-                >
-                  My attempts <ChevronRight size={14} />
-                </Link>
-                <Link to="/dashboard" className="premium-btn-secondary rounded-xl border px-5 py-2.5 text-sm font-semibold">
-                  Dashboard
-                </Link>
-              </div>
+              <h3 className="text-lg font-semibold">{isAssignedFlow ? 'All done' : 'Next steps'}</h3>
+              {isAssignedFlow ? (
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={goToParentDashboard}
+                    className="premium-btn-primary rounded-xl px-5 py-2.5 text-sm font-semibold"
+                  >
+                    Back to RYD Learning
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <Link to="/practice/catalog" className="premium-btn-primary rounded-xl px-5 py-2.5 text-sm font-semibold">
+                    Take another practice
+                  </Link>
+                  <Link
+                    to="/practice/attempts"
+                    className="premium-btn-secondary inline-flex items-center gap-1 rounded-xl border px-5 py-2.5 text-sm font-semibold"
+                  >
+                    My attempts <ChevronRight size={14} />
+                  </Link>
+                  <Link to="/dashboard" className="premium-btn-secondary rounded-xl border px-5 py-2.5 text-sm font-semibold">
+                    Dashboard
+                  </Link>
+                </div>
+              )}
             </section>
           </>
         )}

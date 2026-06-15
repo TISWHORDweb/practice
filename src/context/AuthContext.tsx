@@ -106,9 +106,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(me.student)
     localStorage.setItem(USER_KEY, JSON.stringify(me.student))
     const apiExtras =
-      me.profileExtras?.state && me.profileExtras?.timezone && me.profileExtras?.country
+      me.profileExtras?.country && me.profileExtras?.timezone
         ? {
-            state: me.profileExtras.state,
+            state: me.profileExtras.state || 'Lagos',
             timezone: me.profileExtras.timezone,
             country: me.profileExtras.country,
           }

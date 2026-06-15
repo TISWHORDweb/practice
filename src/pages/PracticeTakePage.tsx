@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Flag, Eye, Pause } from 'lucide-react'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { PremiumAppShell } from '../components/PremiumAppShell'
+import { getAssignedPracticeId, goToParentDashboard, isAssignedPracticeUser } from '../lib/assignedPracticeFlow'
 import { practiceApi } from '../lib/practiceApi'
 import type { PracticeQuestion } from '../types'
 
@@ -52,6 +53,11 @@ export function PracticeTakePage() {
   const [shownAnswer, setShownAnswer] = useState<Record<string, boolean>>({})
   const [answerResult, setAnswerResult] = useState<Record<string, AnswerReveal>>({})
   const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false)
+  const [pauseConfirmOpen, setPauseConfirmOpen] = useState(false)
+  const [paused, setPaused] = useState(false)
+
+  const isAssignedFlow = isAssignedPracticeUser()
+  const assignedPracticeId = getAssignedPracticeId()
 
   useEffect(() => {
     const load = async () => {
@@ -168,6 +174,10 @@ export function PracticeTakePage() {
 
   const handlePauseAndExit = async () => {
     if (!attemptId) {
+      if (isAssignedFlow && assignedPracticeId) {
+        navigate(`/practice/assigned/${assignedPracticeId}`)
+        return
+      }
       navigate('/practice/attempts')
       return
     }
@@ -175,6 +185,11 @@ export function PracticeTakePage() {
     setError('')
     try {
       await persistCurrentAnswer()
+      if (isAssignedFlow) {
+        setPauseConfirmOpen(false)
+        setPaused(true)
+        return
+      }
       navigate('/practice/attempts', {
         state: { message: 'Practice paused. You can continue anytime from My Attempts.' },
       })
@@ -193,7 +208,12 @@ export function PracticeTakePage() {
       await persistCurrentAnswer()
       const response = await practiceApi.submitAttempt(attemptId)
       setSubmitConfirmOpen(false)
-      navigate(`/practice/result/${response.attempt.id}`, { state: { summary: response.summary } })
+      navigate(`/practice/result/${response.attempt.id}`, {
+        state: {
+          summary: response.summary,
+          fromAssignedFlow: Boolean(getAssignedPracticeId()),
+        },
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to submit practice')
     } finally {
@@ -212,8 +232,8 @@ export function PracticeTakePage() {
     }
     const isCorrectKey = result.correctAnswer.trim() === key
     const isSelected = selected === key
-    if (isCorrectKey) return `${base} border-emerald-500/60 bg-emerald-500/15`
-    if (isSelected && !result.isCorrect) return `${base} border-rose-400/60 bg-rose-500/15`
+    if (isCorrectKey) return `${base} practice-option--correct`
+    if (isSelected && !result.isCorrect) return `${base} practice-option--wrong`
     return `${base} premium-inset border opacity-70`
   }
 
@@ -237,9 +257,19 @@ export function PracticeTakePage() {
     return shell(
       <section className="premium-card w-full max-w-2xl rounded-2xl border p-8">
         <p className="text-rose-400">{error}</p>
-        <Link to="/practice/catalog" className="premium-accent mt-3 inline-block text-sm">
-          Back to catalog
-        </Link>
+        {isAssignedFlow && assignedPracticeId ? (
+          <button
+            type="button"
+            onClick={() => navigate(`/practice/assigned/${assignedPracticeId}`)}
+            className="premium-accent mt-3 inline-block text-sm"
+          >
+            Back to assigned practice
+          </button>
+        ) : (
+          <Link to="/practice/catalog" className="premium-accent mt-3 inline-block text-sm">
+            Back to catalog
+          </Link>
+        )}
       </section>,
     )
   }
@@ -252,30 +282,102 @@ export function PracticeTakePage() {
     )
   }
 
+  if (paused && isAssignedFlow) {
+    return shell(
+      <section className="premium-card w-full max-w-lg rounded-2xl border p-8 text-center">
+        <div
+          className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full"
+          style={{ background: 'color-mix(in srgb, var(--premium-accent-strong) 18%, transparent)' }}
+        >
+          <Pause size={28} className="premium-accent" />
+        </div>
+        <h1 className="premium-heading text-2xl font-bold">Practice paused</h1>
+        <p className="premium-text-muted mt-3 text-sm leading-relaxed">
+          Your answers have been saved. You can resume this test anytime from your assigned practice page.
+        </p>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+          {assignedPracticeId ? (
+            <button
+              type="button"
+              onClick={() => navigate(`/practice/assigned/${assignedPracticeId}`)}
+              className="premium-btn-secondary rounded-xl border px-5 py-2.5 text-sm font-semibold"
+            >
+              Resume later
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={goToParentDashboard}
+            className="premium-btn-primary rounded-xl px-5 py-2.5 text-sm font-semibold"
+          >
+            Back to RYD Learning
+          </button>
+        </div>
+      </section>,
+    )
+  }
+
   const options = optionsFromQuestion(currentQuestion.options)
 
   return shell(
     <>
-      <div className="mb-4 flex w-full max-w-3xl items-center justify-between gap-3">
-        <Link
-          to="/practice/catalog"
-          className="premium-btn-secondary inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold"
-        >
-          <ArrowLeft size={16} />
-          Exit
-        </Link>
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => void handlePauseAndExit()}
-          className="premium-btn-secondary inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold"
-        >
-          <Pause size={16} />
-          Pause &amp; save
-        </button>
+      <div className="practice-take-sticky-bar sticky top-0 z-20 -mx-1 mb-4 w-full max-w-3xl px-1 pb-3 pt-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          {isAssignedFlow && assignedPracticeId ? (
+            <button
+              type="button"
+              onClick={() => navigate(`/practice/assigned/${assignedPracticeId}`)}
+              className="premium-btn-secondary inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold"
+            >
+              <ArrowLeft size={16} />
+              Exit
+            </button>
+          ) : (
+            <Link
+              to="/practice/catalog"
+              className="premium-btn-secondary inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold"
+            >
+              <ArrowLeft size={16} />
+              Exit
+            </Link>
+          )}
+          <div className="min-w-0 flex-1 px-1 sm:px-4">
+            <div className="premium-text-soft mb-1 flex justify-between text-xs">
+              <span>
+                Q {index + 1}/{questions.length}
+              </span>
+              <span>{Math.round(progress)}%</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full" style={{ background: 'var(--premium-inset-bg)' }}>
+              <div
+                className="h-full rounded-full transition-all"
+                style={{
+                  width: `${progress}%`,
+                  background: 'linear-gradient(to right, var(--premium-accent-strong), var(--premium-accent))',
+                }}
+              />
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              if (isAssignedFlow) {
+                setPauseConfirmOpen(true)
+                return
+              }
+              void handlePauseAndExit()
+            }}
+            className="premium-btn-secondary inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold sm:px-4"
+          >
+            <Pause size={16} />
+            <span className="hidden sm:inline">Pause &amp; save</span>
+            <span className="sm:hidden">Pause</span>
+          </button>
+        </div>
       </div>
 
-      <section className="premium-card w-full max-w-3xl space-y-6 rounded-2xl border p-6 md:p-10">
+      <section className="premium-card w-full max-w-3xl space-y-5 rounded-2xl border p-4 sm:space-y-6 sm:p-6 md:p-8">
         {isResuming ? (
           <div
             className="rounded-xl border px-4 py-2 text-center text-sm"
@@ -289,49 +391,34 @@ export function PracticeTakePage() {
           </div>
         ) : null}
 
-        <div>
-          <div className="premium-text-soft mb-2 flex justify-between text-xs">
-            <span>
-              Question {index + 1} of {questions.length}
-            </span>
-            <span>{Math.round(progress)}%</span>
+        <div className="practice-qnav-strip -mx-1 overflow-x-auto px-1 pb-1">
+          <div className="flex w-max min-w-full flex-wrap gap-1.5 sm:flex-nowrap sm:gap-2">
+            {questions.map((q, qIndex) => (
+              <button
+                key={q.id}
+                type="button"
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs font-semibold transition sm:h-9 sm:w-9 sm:text-sm ${
+                  qIndex === index
+                    ? 'premium-pill-active border-0'
+                    : answer[q.id]
+                      ? 'premium-accent premium-inset border'
+                      : flagged[q.id]
+                        ? 'practice-qnav-flagged border'
+                        : 'premium-pill border'
+                }`}
+                style={
+                  qIndex !== index && !answer[q.id] && !flagged[q.id]
+                    ? { borderColor: 'var(--premium-card-border)' }
+                    : undefined
+                }
+                onClick={() => void submitAnswerAndMove(qIndex)}
+                aria-label={`Question ${qIndex + 1}`}
+                aria-current={qIndex === index ? 'step' : undefined}
+              >
+                {qIndex + 1}
+              </button>
+            ))}
           </div>
-          <div className="h-2 overflow-hidden rounded-full" style={{ background: 'var(--premium-inset-bg)' }}>
-            <div
-              className="h-full rounded-full transition-all"
-              style={{
-                width: `${progress}%`,
-                background: 'linear-gradient(to right, var(--premium-accent-strong), var(--premium-accent))',
-              }}
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap justify-center gap-2">
-          {questions.map((q, qIndex) => (
-            <button
-              key={q.id}
-              type="button"
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-sm font-semibold transition ${
-                qIndex === index
-                  ? 'premium-pill-active border-0'
-                  : answer[q.id]
-                    ? 'premium-accent premium-inset border'
-                    : flagged[q.id]
-                      ? 'border-amber-400/50 bg-amber-500/15 text-amber-200'
-                      : 'premium-pill border'
-              }`}
-              style={
-                qIndex !== index && !answer[q.id] && !flagged[q.id]
-                  ? { borderColor: 'var(--premium-card-border)' }
-                  : undefined
-              }
-              onClick={() => void submitAnswerAndMove(qIndex)}
-              aria-label={`Question ${qIndex + 1}`}
-            >
-              {qIndex + 1}
-            </button>
-          ))}
         </div>
 
         <div className="mx-auto max-w-2xl text-center">
@@ -349,7 +436,7 @@ export function PracticeTakePage() {
             onClick={() => void handleToggleFlag()}
             disabled={saving}
             className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition ${
-              isFlagged ? 'border-amber-400/50 bg-amber-500/15 text-amber-100' : 'premium-btn-secondary border'
+              isFlagged ? 'practice-flag-active border' : 'premium-btn-secondary border'
             }`}
           >
             <Flag size={16} className={isFlagged ? 'fill-current' : ''} />
@@ -388,27 +475,29 @@ export function PracticeTakePage() {
         </div>
 
         {shown && result ? (
-          <div
-            className={`mx-auto max-w-xl rounded-xl border p-4 text-center text-sm ${
-              result.isCorrect
-                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-100'
-                : 'border-amber-500/40 bg-amber-500/15 text-amber-100'
-            }`}
-          >
-            <p className="text-base font-semibold">{result.isCorrect ? 'Correct!' : 'Not quite'}</p>
-            {!result.isCorrect ? (
-              <p className="mt-2">
-                Correct answer:{' '}
-                <strong>{formatCorrectDisplay(result.correctAnswer, currentQuestion.options)}</strong>
-              </p>
-            ) : null}
-            {result.answerRationale ? (
-              <p className="premium-text-muted mt-3 text-left leading-relaxed">
-                <span className="font-medium">Explanation: </span>
-                {result.answerRationale}
-              </p>
-            ) : null}
-            {result.topicTag ? <p className="premium-text-soft mt-2 text-xs">Topic: {result.topicTag}</p> : null}
+          <div className="flex w-full justify-center">
+            <div
+              className={`w-full max-w-xl rounded-xl border p-4 text-center text-sm ${
+                result.isCorrect ? 'practice-answer-reveal--correct' : 'practice-answer-reveal--incorrect'
+              }`}
+            >
+              <p className="text-base font-semibold">{result.isCorrect ? 'Correct!' : 'Not quite'}</p>
+              {!result.isCorrect ? (
+                <p className="mt-2">
+                  Correct answer:{' '}
+                  <strong>{formatCorrectDisplay(result.correctAnswer, currentQuestion.options)}</strong>
+                </p>
+              ) : null}
+              {result.answerRationale ? (
+                <div className="premium-text-muted mx-auto mt-3 max-w-lg text-center leading-relaxed">
+                  <p className="font-medium">Explanation</p>
+                  <p className="mt-1">{result.answerRationale}</p>
+                </div>
+              ) : null}
+              {result.topicTag ? (
+                <p className="premium-text-soft mt-2 text-center text-xs">Topic: {result.topicTag}</p>
+              ) : null}
+            </div>
           </div>
         ) : null}
 
@@ -444,6 +533,17 @@ export function PracticeTakePage() {
           )}
         </div>
       </section>
+
+      <ConfirmDialog
+        open={pauseConfirmOpen}
+        title="Pause practice?"
+        description="Your progress will be saved. You can resume this test later from your assigned practice page."
+        confirmLabel="Yes, pause"
+        cancelLabel="Keep practicing"
+        loading={saving}
+        onConfirm={() => void handlePauseAndExit()}
+        onCancel={() => setPauseConfirmOpen(false)}
+      />
 
       <ConfirmDialog
         open={submitConfirmOpen}

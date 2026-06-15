@@ -10,6 +10,7 @@ import { PracticeAttemptsPage } from './pages/PracticeAttemptsPage'
 import { PracticeHomePage } from './pages/PracticeHomePage'
 import { PracticeResultPage } from './pages/PracticeResultPage'
 import { PracticeTakePage } from './pages/PracticeTakePage'
+import { AssignedPracticePage } from './pages/AssignedPracticePage'
 import { ProfileSetupPage } from './pages/ProfileSetupPage'
 import { EditProfilePage } from './pages/EditProfilePage'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
@@ -18,10 +19,16 @@ import { NotificationsPage } from './pages/NotificationsPage'
 import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { ResetSuccessPage } from './pages/ResetSuccessPage'
 import { SignupPage } from './pages/SignupPage'
+import { AuthRedirectPage } from './pages/AuthRedirectPage'
+import { getAssignedPracticeId, isAllowedAssignedRoute } from './lib/assignedPracticeFlow'
 
 function ProtectedRoute({ children }: { children: ReactElement }) {
   const { user, requiresProfileCompletion, bootstrapping } = useAuth()
   const location = useLocation()
+  const assignedPracticeFlow =
+    location.pathname.startsWith('/practice/assigned/') ||
+    /^\/practice\/[^/]+\/take/.test(location.pathname) ||
+    location.pathname.startsWith('/practice/result/')
   if (bootstrapping) {
     return (
       <main className="grid min-h-screen place-items-center bg-[#12001f] text-white/70">
@@ -32,8 +39,13 @@ function ProtectedRoute({ children }: { children: ReactElement }) {
   if (!user) {
     return <Navigate to="/login" replace />
   }
+  const assignedPracticeId = getAssignedPracticeId()
+  if (assignedPracticeId && !isAllowedAssignedRoute(location.pathname)) {
+    return <Navigate to={`/practice/assigned/${assignedPracticeId}`} replace />
+  }
   if (
     requiresProfileCompletion &&
+    !assignedPracticeFlow &&
     location.pathname !== '/profile-setup' &&
     location.pathname !== '/dashboard' &&
     !location.pathname.startsWith('/settings')
@@ -45,7 +57,11 @@ function ProtectedRoute({ children }: { children: ReactElement }) {
 
 function GuestRoute({ children }: { children: ReactElement }) {
   const { user } = useAuth()
+  const assignedPracticeId = getAssignedPracticeId()
   if (user) {
+    if (assignedPracticeId) {
+      return <Navigate to={`/practice/assigned/${assignedPracticeId}`} replace />
+    }
     return <Navigate to="/dashboard" replace />
   }
   return children
@@ -82,6 +98,7 @@ function App() {
           </GuestRoute>
         )}
       />
+      <Route path="/auth/redirect" element={<AuthRedirectPage />} />
       <Route
         path="/forgot-password"
         element={(
@@ -176,6 +193,14 @@ function App() {
         element={(
           <ProtectedRoute>
             <PracticeAttemptsPage />
+          </ProtectedRoute>
+        )}
+      />
+      <Route
+        path="/practice/assigned/:practiceId"
+        element={(
+          <ProtectedRoute>
+            <AssignedPracticePage />
           </ProtectedRoute>
         )}
       />

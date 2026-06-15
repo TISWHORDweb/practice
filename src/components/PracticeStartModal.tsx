@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Clock3, BookOpen, X } from 'lucide-react'
+import { ModalPortal } from './ModalPortal'
 import { practiceApi } from '../lib/practiceApi'
 import type { PracticeItem } from '../types'
 
@@ -34,6 +35,7 @@ export function PracticeStartModal({ practice, open, onClose, onStart }: Practic
   const estMins = Math.max(15, Math.round(questionCount * 1.5))
 
   return (
+    <ModalPortal>
     <div className="premium-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="practice-start-title">
       <section className="premium-modal-card relative max-w-lg w-full">
         <button
@@ -97,5 +99,6 @@ export function PracticeStartModal({ practice, open, onClose, onStart }: Practic
         )}
       </section>
     </div>
+    </ModalPortal>
   )
 }

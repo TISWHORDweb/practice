@@ -6,7 +6,8 @@ function resolveApiBaseUrl(): string {
   const configured = import.meta.env.VITE_CBT_API_URL?.trim()
   if (configured) return configured.replace(/\/$/, '')
   if (import.meta.env.PROD) return PRODUCTION_API_URL
-  return 'http://localhost:5000/api'
+  // Relative path uses Vite dev proxy (vite.config.ts → localhost:5001) and avoids CORS.
+  return '/api'
 }
 
 export const API_BASE_URL = resolveApiBaseUrl()

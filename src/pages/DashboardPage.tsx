@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   BarChart3,
@@ -20,8 +20,7 @@ import { practiceApi } from '../lib/practiceApi'
 import type { PracticeAttemptListItem, PracticeLeaderboardResponse } from '../types'
 
 export function DashboardPage() {
-  const { user, requiresProfileCompletion } = useAuth()
-  const navigate = useNavigate()
+  const { user } = useAuth()
   const [attempts, setAttempts] = useState<PracticeAttemptListItem[]>([])
   const [leaderboard, setLeaderboard] = useState<PracticeLeaderboardResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -244,31 +243,6 @@ export function DashboardPage() {
               ))}
             </div>
           </section>
-      {requiresProfileCompletion ? (
-        <div className="modal-backdrop">
-          <section className="modal-card profile-blocking-modal">
-            <div className="modal-icon-badge">
-              <span>👤</span>
-            </div>
-            <p className="modal-kicker">COMPLETE PROFILE</p>
-            <h2>Add your details to continue</h2>
-            <p className="modal-subtext">
-              Your profile is incomplete. Add your name, phone, and location to unlock personalized
-              recommendations and access all features.
-            </p>
-            <div className="modal-divider" />
-            <div className="unlock-list">
-              <p><span>✓</span>Personalized practice recommendations</p>
-              <p><span>✓</span>Local leaderboard &amp; community ranking</p>
-              <p><span>✓</span>Progress tracking by subject and region</p>
-            </div>
-            <button className="modal-primary-btn" type="button" onClick={() => navigate('/settings/profile')}>
-              Add Details →
-            </button>
-            <small>Takes less than 2 minutes</small>
-          </section>
-        </div>
-      ) : null}
       {loading ? (
         <div className="fixed bottom-4 right-4 rounded-xl border border-white/10 bg-black/50 px-3 py-2 text-xs text-white/70">
           Syncing dashboard insights...

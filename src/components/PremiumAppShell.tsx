@@ -16,6 +16,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import { PremiumTopNav } from './PremiumTopNav'
+import { ProfileCompletionOverlay } from './ProfileCompletionOverlay'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 
@@ -30,9 +31,10 @@ const navItems = [
 interface PremiumAppShellProps {
   children: ReactNode
   hideSidebar?: boolean
+  mainClassName?: string
 }
 
-export function PremiumAppShell({ children, hideSidebar = false }: PremiumAppShellProps) {
+export function PremiumAppShell({ children, hideSidebar = false, mainClassName = '' }: PremiumAppShellProps) {
   const location = useLocation()
   const { user, signOut } = useAuth()
   const { theme, setTheme } = useTheme()
@@ -202,14 +204,15 @@ export function PremiumAppShell({ children, hideSidebar = false }: PremiumAppShe
         <div className="flex h-full min-h-0 min-w-0 flex-col overflow-visible">
           {!hideSidebar ? <PremiumTopNav /> : null}
           <main
-            className={`premium-main relative z-0 min-h-0 flex-1 overflow-y-auto overscroll-y-contain ${
-              hideSidebar ? 'flex flex-col items-center justify-center p-4 md:p-8' : 'p-7'
+            className={`premium-main relative z-0 min-h-0 flex-1 overflow-y-auto overscroll-y-contain ${mainClassName} ${
+              hideSidebar ? 'flex flex-col items-center justify-start p-4 md:p-8' : 'p-7'
             }`}
           >
             {children}
           </main>
         </div>
       </div>
+      <ProfileCompletionOverlay />
     </div>
   )
 }

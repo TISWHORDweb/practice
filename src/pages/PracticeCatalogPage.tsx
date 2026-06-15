@@ -64,11 +64,11 @@ export function PracticeCatalogPage() {
   const featuredPractices = useMemo(() => practices.slice(0, 3), [practices])
 
   const catalogStats = useMemo(() => {
-    const totalQuestions = practices.reduce((sum, p) => sum + (p._count?.questions || 0), 0)
     const subjects = new Set(practices.map((p) => p.subjectName)).size
+    const classLevels = new Set(practices.map((p) => p.classLabel).filter(Boolean)).size
     return {
       available: practices.length,
-      totalQuestions,
+      classLevels,
       subjects,
     }
   }, [practices])
@@ -97,7 +97,7 @@ export function PracticeCatalogPage() {
           <div className="mt-6 grid grid-cols-4 gap-3">
             {[
               { label: 'Available Sets', value: catalogStats.available, icon: BookOpen },
-              { label: 'Total Questions', value: catalogStats.totalQuestions, icon: Target },
+              { label: 'Class Levels', value: catalogStats.classLevels, icon: Target },
               { label: 'Subjects', value: catalogStats.subjects, icon: Flame },
               { label: 'Ready to Practice', value: catalogStats.available > 0 ? 'Yes' : '—', icon: Trophy },
             ].map((item) => (
@@ -235,7 +235,7 @@ export function PracticeCatalogPage() {
                   <span className="premium-text-soft">Sets available:</span> {catalogStats.available}
                 </p>
                 <p>
-                  <span className="premium-text-soft">Questions:</span> {catalogStats.totalQuestions}
+                  <span className="premium-text-soft">Class levels:</span> {catalogStats.classLevels}
                 </p>
                 <p>
                   <span className="premium-text-soft">Subjects covered:</span> {catalogStats.subjects}

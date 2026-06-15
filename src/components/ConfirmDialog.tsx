@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { ModalPortal } from './ModalPortal'
 
 export interface ConfirmDialogProps {
   open: boolean
@@ -27,6 +28,7 @@ export function ConfirmDialog({
   if (!open) return null
 
   return (
+    <ModalPortal>
     <div className="premium-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title">
       <section className="premium-modal-card relative max-w-md w-full">
         <button
@@ -67,5 +69,6 @@ export function ConfirmDialog({
         </div>
       </section>
     </div>
+    </ModalPortal>
   )
 }

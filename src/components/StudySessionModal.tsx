@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
 import { X } from 'lucide-react'
+import { ModalPortal } from './ModalPortal'
 import { DAY_LABELS_FULL } from '../lib/studyPlannerStorage'
 
 const SUBJECTS = ['Mathematics', 'English', 'Basic Science', 'Civic Education', 'Mixed', 'Other']
@@ -28,6 +29,7 @@ export function StudySessionModal({ open, editing, form, onChange, onClose, onSu
   const inputClass = 'premium-input mt-1 w-full rounded-xl border px-3 py-2 text-sm focus:outline-none'
 
   return (
+    <ModalPortal>
     <div className="premium-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="study-session-title">
       <section className="premium-modal-card relative max-h-[90vh] w-full max-w-lg overflow-y-auto">
         <button
@@ -124,5 +126,6 @@ export function StudySessionModal({ open, editing, form, onChange, onClose, onSu
         </form>
       </section>
     </div>
+    </ModalPortal>
   )
 }

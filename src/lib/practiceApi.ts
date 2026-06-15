@@ -41,6 +41,21 @@ export const practiceApi = {
       throw new Error(readApiError(error, 'Unable to load practice list'))
     }
   },
+  getAssignedStatus: async (practiceId: string) => {
+    try {
+      const response = await apiClient.get<{
+        practice: PracticeItem
+        inProgressAttemptId: string | null
+        submittedAttemptId: string | null
+        canStart: boolean
+        canResume: boolean
+        viewResultOnly: boolean
+      }>(`/practices/student/${practiceId}/assigned-status`)
+      return response.data
+    } catch (error) {
+      throw new Error(readApiError(error, 'Unable to load assigned practice'))
+    }
+  },
   getPractice: async (practiceId: string) => {
     try {
       const response = await apiClient.get<PracticeItem>(`/practices/student/${practiceId}`)
